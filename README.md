@@ -106,8 +106,8 @@ the pair is symmetric. `/guf preview` shows every frame and bar with sample data
 place and colour things without a target, a pet or a fight.
 
 **Size them.** Two sliders under Positions set the size of your frames (yours and your pet's) and
-of the target's (the target, its target, focus and focus target), from 50% to 200%; a tick marks
-100%. Each group grows or shrinks around its main frame, and detached cast bars keep their own
+of the target's (the target, its target, its target's target, focus and focus target), from 50%
+to 200%; a tick marks 100%. Each group grows or shrinks around its main frame, and detached cast bars keep their own
 size. `/guf scale` and the Scale field on the player's and target's handles do the same.
 
 **With the other Glass addons**:
