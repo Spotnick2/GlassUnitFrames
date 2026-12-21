@@ -155,11 +155,12 @@ no regexes, no hand-kept tick intervals or schools.
 - **Hand-kept, measured facts** (a small table in `Dots.lua`, each with its source): Bane of
   Agony's back-loaded shape (0.5 ×4, 1 ×4, 1.5 ×4; measured on Forever by another addon's logs,
   re-checked by P4).
-- **Numeric fixtures** (a Lua test over the generated file, values at 70862; 70532 had Rip at
-  3 + 4.4, Serpent Sting at 2 and Pounce Bleed at 15): Corruption 172 (4 ticks of 10 every 3 s,
+- **Numeric fixtures** (a Lua test over the generated file, values at 71542; 70532 had Rip at
+  3 + 4.4, Serpent Sting at 2 and Pounce Bleed at 15, and 71346 raised every Garrote and Rupture
+  rank by about 18%: Rupture 1943 was 5 + 1.18 per point): Corruption 172 (4 ticks of 10 every 3 s,
   coefficient 0.2, Shadow → 6), Rip 1079 (6 ticks every 2 s, 4 + 5.5 per point), Rupture 1943
-  (6 s + 2 s per point, max 16 s), Pounce 9005 → 9007 (6 ticks of 19 every 3 s), Immolate 348 (5
-  ticks of 3, coefficient 0.13; the direct part ignored), Serpent Sting 1978 (5 ticks of 3,
+  (6 + 1.39 per point, 6 s + 2 s per point, max 16 s), Pounce 9005 → 9007 (6 ticks of 19 every
+  3 s), Immolate 348 (5 ticks of 3, coefficient 0.13; the direct part ignored), Serpent Sting 1978 (5 ticks of 3,
   coefficient 0, travel). Rupture's `$<bloodS>` is a reviewed exception like Immolate's: it only
   lengthens the duration (more ticks than we count, so it errs low). They test **computed** results too: Rip at 1 and 5 points, Rupture's
   capped duration and tick count, Corruption with spell power 100, Agony's twelve shaped ticks,

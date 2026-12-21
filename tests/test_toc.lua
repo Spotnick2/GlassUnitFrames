@@ -1,4 +1,4 @@
--- The manifest and the pinned build. WowTestKit's Kit.checkToc first
+-- The manifest, and a quiet login. WowTestKit's Kit.checkToc first
 -- (interface, version token, every listed .lua file exists, every line listed
 -- once), then GUF's own. The embedded libraries' .xml lines point into Libs/
 -- (gitignored, filled by the packager): the harness loads them from their
@@ -17,34 +17,30 @@ eq(tocLines()[1], LIBGLASS_XML, "LibGlass-1.0 loads first")
 eq(tocLines()[2], LIBTAXITIME_XML, "LibTaxiTime-1.0 right after it (flight times, #153)")
 eq(tocFiles()[1], "Compat.lua", "Compat is the first of our own files")
 
--- Two places that must agree, never derived from each other (porting guide §0).
-loadAddon()
-eq(GlassUF.MEASURED_ON_BUILD, "1.60.1.71037", "MEASURED_ON_BUILD")
-
 -- The packager replaces its version keyword in every shipped file, so a
 -- literal one in Lua would turn into the release tag (AltStable's bug).
 for _, f in ipairs(tocFiles()) do
     check(not io.open(f):read("*a"):find("@project-version@", 1, true), "no literal version keyword in " .. f)
 end
 
--- The newer-build warning is for dev copies only; a release stays quiet.
-local function warned(version, build)
+-- A development copy says nothing about the client's build at login (#213). The whole sequence, read once from a chat that starts empty:
+-- the loading screen's events too, and what a timer would print later.
+do
     WoW.reset()
-    WoW.addonVersion = version
+    WoW.addonVersion = "dev"
     local real = GetBuildInfo
-    GetBuildInfo = function() return "1.60.1", build, "Sep 23 2026", 16001 end
-    loadAddon()
+    GetBuildInfo = function() return "1.60.1", "99999", "Sep 23 2026", 16001 end
+    loadAddon({ beforeLoaded = function() WoW.fire("LOADING_SCREEN_ENABLED") end })
+    WoW.fire("LOADING_SCREEN_DISABLED")
+    WoW.advance(10)
+    eq(GlassUF.API.ClientBuild(), "1.60.1.99999", "the login ran on a build nobody measured")
     GetBuildInfo = real
+    local about
     for _, line in ipairs(WoW.chat) do
-        if line:find("is newer than", 1, true) then return true end
+        if line:lower():find("build", 1, true) or line:find("99999", 1, true) then about = about or line end
     end
-    return false
+    eq(about, nil, "a dev copy prints nothing about the build at login")
 end
-check(warned("dev", "99999"), "dev copy warns on a newer build")
-check(warned("@" .. "project-version" .. "@", "99999"), "unpackaged checkout warns on a newer build")
-check(warned(nil, "99999"), "unreadable version counts as dev")
-check(not warned("v1.2.0", "99999"), "release does not warn on a newer build")
-check(not warned("dev", "71037"), "no warning on the measured build")
 
 -- Every texture the material names ships with the library (Libs\LibGlass-1.0\Media
 -- in the package; the checkout's Media/ here). GlassUnitFrames has no Media/ of its own.

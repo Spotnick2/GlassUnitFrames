@@ -6,18 +6,30 @@
 
     The glass material is the embedded LibGlass-1.0. The packager fetches it
     into Libs\LibGlass-1.0 (.pkgmeta externals); for a dev copy this script
-    hands that job to the LibGlass checkout's own deploy.ps1, which checks the
-    checkout, copies only the shipped files and prints its commit. The checkout
-    is $env:LIBGLASS, else ..\LibGlass. The flight times are the embedded
-    LibTaxiTime-1.0 (#153), deployed the same way by its checkout
-    ($env:LIBTAXITIME, else ..\LibTaxiTime).
+    hands that job to a LibGlass checkout's own deploy.ps1, which checks the
+    checkout, copies only the shipped files and prints its commit. The flight
+    times are the embedded LibTaxiTime-1.0 (#153), deployed the same way.
 
-    The probe, CastProbe, is a ForeverProbe module (#112): its host is deployed
-    first from the ForeverProbe checkout ($env:FOREVERPROBE, else ..\ForeverProbe),
-    by that checkout's own deploy.ps1.
+    Which checkouts (#223): each library at its .pkgmeta pin, what the release
+    ships. The shared Use-LibAt.ps1 -Pin -KeepSet (References\Tools) makes clean
+    cached copies at the pins and prints each one's commit; with -PassThru it
+    returns the paths and sets nothing in the session. A variable already set
+    wins ($env:LIBGLASS, $env:LIBTAXITIME), so Use-LibAt.ps1 -Lib LibGlass
+    -PR <n> -Deploy deploys that pull request. If a pin can't be resolved,
+    nothing is deployed. -SiblingLibs skips the pins, to try local library work:
+    each library is then its variable, else the sibling checkout (..\LibGlass,
+    ..\LibTaxiTime), on whatever branch it is.
+
+    The probes under Tools\<X>Probe are ForeverProbe modules (#112), each
+    deployed by the ForeverProbe checkout's own deploy.ps1 -Module
+    ($env:FOREVERPROBE, else ..\ForeverProbe; #214): it deploys the host, refuses
+    a module that doesn't depend on it, lists a missing file or fails luac -p
+    (copying nothing), lints its globals, stamps the copied TOC with
+    ## X-FP-Commit and removes files the module no longer lists.
 
     Usage:
-        pwsh Tools/deploy.ps1               # GlassUnitFrames + its LibGlass and LibTaxiTime
+        pwsh Tools/deploy.ps1               # GlassUnitFrames + its LibGlass and LibTaxiTime, at their pins
+        pwsh Tools/deploy.ps1 -SiblingLibs  # ...with ..\LibGlass and ..\LibTaxiTime as they are
         pwsh Tools/deploy.ps1 -Probe        # ...and the probes (CastProbe, BarProbe, LayoutProbe, ThreatProbe), with ForeverProbe
         pwsh Tools/deploy.ps1 -ProbeOnly    # just the probes, with ForeverProbe
         pwsh Tools/deploy.ps1 -AddOnsPath "D:\...\_forever_\Interface\AddOns"
@@ -26,7 +38,8 @@
 param(
     [string]$AddOnsPath = "C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns",
     [switch]$Probe,
-    [switch]$ProbeOnly
+    [switch]$ProbeOnly,
+    [switch]$SiblingLibs
 )
 
 $ErrorActionPreference = "Stop"
@@ -34,20 +47,50 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path $AddOnsPath)) { Write-Error "AddOns path not found: $AddOnsPath"; exit 1 }
 
 $Siblings = Split-Path -Parent $RepoRoot
-# The embedded libraries: name, checkout, its env var.
+# The embedded libraries: name, env var, repo. Checkout is filled in below.
 $Libs = @(
-    @{ Name = "LibGlass-1.0"; Checkout = $(if ($env:LIBGLASS) { $env:LIBGLASS } else { Join-Path $Siblings "LibGlass" }); Env = "LIBGLASS"; Repo = "LibGlass" },
-    @{ Name = "LibTaxiTime-1.0"; Checkout = $(if ($env:LIBTAXITIME) { $env:LIBTAXITIME } else { Join-Path $Siblings "LibTaxiTime" }); Env = "LIBTAXITIME"; Repo = "LibTaxiTime" }
+    @{ Name = "LibGlass-1.0"; Env = "LIBGLASS"; Repo = "LibGlass" },
+    @{ Name = "LibTaxiTime-1.0"; Env = "LIBTAXITIME"; Repo = "LibTaxiTime" }
 )
-foreach ($lib in $Libs) {
-    if (-not (Test-Path -LiteralPath (Join-Path $lib.Checkout "Tools\deploy.ps1"))) {
-        Write-Error "$($lib.Name) checkout not found at $($lib.Checkout) (clone github.com/Spotnick2/$($lib.Repo) there, or set `$env:$($lib.Env))"
-        exit 1
+
+# Each library's checkout, before anything is copied. Every one must come back
+# from Use-LibAt.ps1: one that doesn't (an external missing from .pkgmeta) stops
+# the deploy, never a silent sibling (Codex on GlassPanel #199).
+function Resolve-Libs {
+    if ($SiblingLibs) {
+        foreach ($lib in $Libs) {
+            $set = [Environment]::GetEnvironmentVariable($lib.Env)
+            $lib.Checkout = if ($set) { $set } else { Join-Path $Siblings $lib.Repo }
+        }
+    } else {
+        $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
+        Write-Host "Libraries at their .pkgmeta pins (-SiblingLibs for the sibling checkouts):" -ForegroundColor Cyan
+        $pinned = $null
+        try {
+            $global:LASTEXITCODE = 0
+            $pinned = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru |
+                Where-Object { $_ -is [Collections.IDictionary] } | Select-Object -Last 1
+            if ($LASTEXITCODE -ne 0) { $pinned = $null }
+        } catch {
+            Write-Host $_.Exception.Message -ForegroundColor Red
+        }
+        $missing = @($Libs | Where-Object { -not ($pinned -and $pinned[$_.Env]) } | ForEach-Object { $_.Env })
+        if ($missing) {
+            Write-Error "the libraries' pins could not be resolved by $useLibAt (no $($missing -join ', ')); nothing was deployed (-SiblingLibs deploys the sibling checkouts)"
+            exit 1
+        }
+        foreach ($lib in $Libs) { $lib.Checkout = $pinned[$lib.Env] }
+    }
+    foreach ($lib in $Libs) {
+        if (-not (Test-Path -LiteralPath (Join-Path $lib.Checkout "Tools\deploy.ps1"))) {
+            Write-Error "$($lib.Name) checkout not found at $($lib.Checkout) (clone github.com/Spotnick2/$($lib.Repo) there, or set `$env:$($lib.Env)); nothing was deployed"
+            exit 1
+        }
     }
 }
 
-# The commit or tag .pkgmeta pins, which is what the packager will ship. A dev
-# checkout elsewhere is legitimate (trying a library change before a pin bump),
+# The commit or tag .pkgmeta pins, which is what the packager will ship. A
+# checkout elsewhere (-SiblingLibs, or a variable set on purpose) is legitimate,
 # but an in-game check then tests something the release won't carry: say so.
 . (Join-Path $PSScriptRoot "LibPin.ps1")
 
@@ -92,26 +135,30 @@ function Deploy-Addon {
     }
 }
 
-# The probes (CastProbe, BarProbe, LayoutProbe, ThreatProbe): the host first (its deploy checks the
-# checkout and may refuse, and a refusal leaves the probes as they were), then
-# each module's files.
+# The probes, each through ForeverProbe's deploy.ps1 -Module (#214), which
+# deploys the host too. A refused module copies nothing and stops here; what was
+# deployed before it stays, so the message names it.
 $ForeverProbe = if ($env:FOREVERPROBE) { $env:FOREVERPROBE } else { Join-Path (Split-Path -Parent $RepoRoot) "ForeverProbe" }
 
 function Deploy-Probe {
-    if (-not (Test-Path -LiteralPath (Join-Path $ForeverProbe "Tools\deploy.ps1"))) {
+    $hostDeploy = Join-Path $ForeverProbe "Tools\deploy.ps1"
+    if (-not (Test-Path -LiteralPath $hostDeploy)) {
         Write-Error "ForeverProbe checkout not found at $ForeverProbe (or set `$env:FOREVERPROBE)"; exit 1
     }
-    & pwsh -NoProfile -File (Join-Path $ForeverProbe "Tools\deploy.ps1") -AddOnsPath $AddOnsPath
-    if ($LASTEXITCODE -ne 0) { Write-Error "ForeverProbe deploy refused; the probes were not touched"; exit 1 }
+    # A checkout from before ForeverProbe#47 has no -Module: PowerShell would put
+    # the argument in $args, deploy only the host and exit 0 (GlassPanel #191).
+    if (-not (Get-Command -Name $hostDeploy).Parameters.ContainsKey("Module")) {
+        Write-Error "ForeverProbe at $ForeverProbe has no deploy.ps1 -Module (ForeverProbe#47): update that checkout; no probe was deployed"; exit 1
+    }
+    $done = @(if (-not $ProbeOnly) { "GlassUnitFrames" })
     foreach ($name in @("CastProbe", "BarProbe", "LayoutProbe", "ThreatProbe")) {
-        $dest = Join-Path $AddOnsPath $name
-        Write-Host "Deploying $name -> $dest" -ForegroundColor Cyan
-        New-Item -ItemType Directory -Force -Path $dest | Out-Null
-        Get-ChildItem -LiteralPath (Join-Path $RepoRoot "Tools\$name") -File |
-            Where-Object { $_.Extension -in ".toc", ".lua" } | ForEach-Object {
-                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $dest $_.Name) -Force
-                Write-Host "  $($_.Name)"
-            }
+        & pwsh -NoProfile -File $hostDeploy -AddOnsPath $AddOnsPath -Module (Join-Path $RepoRoot "Tools\$name")
+        if ($LASTEXITCODE -ne 0) {
+            $before = if ($done) { "already deployed: $($done -join ', ')" } else { "nothing was deployed" }
+            Write-Error "probe deploy refused ($name, the reason is above); $before; $name and the probes after it are as they were"
+            exit 1
+        }
+        $done += $name
     }
     # GlassProbe was retired (#112); an old deployed copy would still load.
     $old = Join-Path $AddOnsPath "GlassProbe"
@@ -120,7 +167,7 @@ function Deploy-Probe {
     }
 }
 
-if (-not $ProbeOnly) { Deploy-Addon }
+if (-not $ProbeOnly) { Resolve-Libs; Deploy-Addon }
 if ($Probe -or $ProbeOnly) { Deploy-Probe }
 
 Write-Host ""

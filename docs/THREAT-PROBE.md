@@ -115,9 +115,12 @@ With GUF installed, deploy the development probes and their existing host:
 pwsh Tools/deploy.ps1 -ProbeOnly
 ```
 
-The default destination is the Forever beta AddOns directory. Use `-AddOnsPath`
-for another installation. This deploys ForeverProbe and all GUF probe modules;
-it does not deploy GUF itself in `-ProbeOnly` mode. Enable ThreatProbe,
+The default destination is the `_forever_` AddOns directory. Use `-AddOnsPath`
+for another installation. This deploys ForeverProbe and all GUF probe modules,
+each through ForeverProbe's `deploy.ps1 -Module`, which checks the module and
+stamps its TOC. A refused module copies nothing and stops the deploy; the message
+names the modules already deployed. It does not deploy GUF itself in `-ProbeOnly`
+mode. Enable ThreatProbe,
 ForeverProbe and GlassUnitFrames in the client, then reload. GlassUI is optional.
 
 | Command | Purpose |
