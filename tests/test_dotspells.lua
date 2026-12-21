@@ -94,10 +94,10 @@ eq(ticks(Dots.TickEstimates(a, 5, 0, 60)), "31,31,31,31,31,31", "Rip at 5 points
 eq(ticks(Dots.TickEstimates(a, nil, 0, 60)), "9,9,9,9,9,9", "unknown points take 1")
 eq(ticks(Dots.TickEstimates(a, 5, 500, 60)), "31,31,31,31,31,31", "spell power doesn't scale a bleed (coef 0)")
 
--- Rupture rank 1: 6 s + 2 s per point (max 16 s), every 2 s, 5 + 1.18 per point.
+-- Rupture rank 1: 6 s + 2 s per point (max 16 s), every 2 s, 6 + 1.39 per point.
 a = Dots.CastAura(1943)
-eq(ticks(Dots.TickEstimates(a, 1, 0, 60)), "6,6,6,6", "Rupture at 1 point: 8 s, 4 ticks")
-eq(ticks(Dots.TickEstimates(a, 5, 0, 60)), "10,10,10,10,10,10,10,10", "Rupture at 5 points: 16 s, 8 ticks")
+eq(ticks(Dots.TickEstimates(a, 1, 0, 60)), "7,7,7,7", "Rupture at 1 point: 8 s, 4 ticks")
+eq(ticks(Dots.TickEstimates(a, 5, 0, 60)), "12,12,12,12,12,12,12,12", "Rupture at 5 points: 12.95 rounds down, 16 s, 8 ticks")
 eq(Dots.TickCount(a, 7), 8, "Rupture's duration is capped at 16 s")
 
 -- Pounce triggers Pounce Bleed: the bleed's own 18 s, not the stun's 2 s.

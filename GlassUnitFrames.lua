@@ -920,12 +920,6 @@ boot:SetScript("OnEvent", function(_, event, arg1)
         GlassUF.Preview.OnCombat()   -- a loading screen ends the preview (#109)
         -- The combat zoom's starting state (a /reload in combat, #89).
         GlassUF.Zoom.OnCombat(InCombatLockdown())
-        -- arg1 = isInitialLogin: warn at a real login, never on /reload. Dev
-        -- copies only: re-measuring the client is a chore a player can't do.
-        if arg1 and API.IsDevBuild() and API.ClientBuild() ~= GlassUF.MEASURED_ON_BUILD then
-            say("client build " .. API.ClientBuild() .. " is newer than the one this addon was measured on ("
-                .. GlassUF.MEASURED_ON_BUILD .. "). Things may misbehave until it is re-checked.")
-        end
     elseif event == "PLAYER_REGEN_DISABLED" then
         -- The preview first (#109): its unit buttons get their watch back while
         -- the lockdown isn't on yet (measured: false inside this handler).

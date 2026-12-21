@@ -78,8 +78,6 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` (the embedded material) →
     `GCDDuration(spellID)` (the cast bar's extras, #149-#152);
   - `SafeFrame(type, parent, template, proof)`: a template that may be missing returns a bare
     frame rather than throwing, so `proof` names a field the template would make.
-
-  It also holds `MEASURED_ON_BUILD`.
 - **`Glass.lua`**: `GlassUF.Glass`, this addon's instance of the embedded material (see below).
   Every call site dot-calls it (`Glass.Apply`, `Glass.Bar`, `Glass.MEDIA`, ...).
   - It's a **forwarding handle** (#102) to the instance in use. `GlassUF.UseLook(look, body)`
@@ -626,8 +624,9 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` (the embedded material) →
     **DoTs** sub-page (after Threat). Marker and icon both off stop the tracker.
   - **`DotSpells.lua` is generated** by `Tools/dot_spells.py` from one build's client tables
     (SpellEffect, SpellMisc, SpellDuration, SpellLevels, SpellName, Spell, SkillLineAbility in
-    `References\Forever\db`, via the wago-tools skill). Never edit it: re-run the script after a
-    new build and read the diff (70532 → 70862 changed Rip, Serpent Sting and Pounce Bleed).
+    `References\Forever\db`, via the wago-tools skill). Never edit it: re-run the script when a
+    build changes one of those tables (the root session diffs them and opens the issue), and read the
+    diff (70532 → 70862 changed Rip, Serpent Sting and Pounce Bleed; 71346 every Garrote and Rupture).
     `--report` lists the candidates left out.
   - **Supported families only** (the script's `SUPPORTED`, by aura name). A row whose description
     uses a formula variable (`$<…>`) other than its family's reviewed exceptions is refused, as are
@@ -907,7 +906,9 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` (the embedded material) →
   mana event trace behind #72–#108. It's a **ForeverProbe module** (#112; the shared host at
   `..\ForeverProbe`, `C:\Projects\WoW\References\Docs\PROBES.md`): `/fp cast` lists its commands
   (`status`, `mark <text>`, `cd`, `hier`, `clear`), its lines go to the `/fp` console and
-  `CastProbeDB.log`, never chat. Deploy it with `Tools\deploy.ps1 -Probe` (the host first). A
+  `CastProbeDB.log`, never chat. Deploy it with `Tools\deploy.ps1 -Probe`: ForeverProbe's
+  own `deploy.ps1 -Module`, once per probe, which deploys the host, refuses a module that wouldn't load
+  (copying nothing of it), lints its globals and stamps its TOC with the commit. A
   new in-game experiment is a guided procedure (`Probe:Steps`), not a chat checklist. Its test
   (`test_castprobe.lua`) loads the host from the checkout, so it runs locally only (CI sets
   `FOREVERPROBE_OPTIONAL=1`). `Tools/BarProbe/` (`/fp bar`, #117) shows sample glass frames at
@@ -926,8 +927,8 @@ Classic API is usually stale.
 - `C:\Projects\WoW\References\Docs\PORTING-TBC-TO-FOREVER.md` holds the canonical addon-agnostic field
   notes, measured on the live client. Treat them as fact; don't re-derive them. Other sessions
   edit this file, so write new addon-agnostic findings there, not into a copy in this repo.
-- `C:\Projects\WoW\References\Forever\api\forever-api-1.60.1.71037.md` is the full API dump for the current
-  build: documented functions and events, enums, **widget methods** (the only list of those), and
+- `C:\Projects\WoW\References\Forever\api\forever-api-<version>.<build>.md` (take the highest build) is the
+  full API dump: documented functions and events, enums, **widget methods** (the only list of those), and
   the `_G` walk. It proves a name exists, not that it works. **Presence is not a contract.**
 - For a live check in game: `/api search <name>`, `/api system list`, `/api <system> list`
   (system names omit `C_`).
@@ -946,8 +947,12 @@ contract (the API, region fields and texture names only grow; instances; upgrade
   LibGlass issue.
 - **How it's embedded:** `.pkgmeta` externals put it in `Libs\LibGlass-1.0\` (the only supported
   path: `MEDIA` is derived from it), and the TOC loads its XML first. `Libs/` is gitignored; a dev
-  copy comes from the LibGlass checkout (`$env:LIBGLASS`, default `..\LibGlass`) through its own
-  `Tools\deploy.ps1`, which `Tools\deploy.ps1` here calls. The tests load the same checkout.
+  copy comes from a LibGlass checkout through its own `Tools\deploy.ps1`, which `Tools\deploy.ps1`
+  here calls. **The deploy takes each library at its `.pkgmeta` pin** (#223):
+  `References\Tools\Use-LibAt.ps1 -Pin -KeepSet` makes a clean cached copy and prints its commit. An
+  `$env:LIBGLASS` already set wins (`Use-LibAt.ps1 -Lib LibGlass -PR <n> -Deploy`), and a pin that
+  can't be resolved deploys nothing. `-SiblingLibs` takes `$env:LIBGLASS`, else `..\LibGlass`, on
+  whatever branch it is. The tests load `$env:LIBGLASS`, else `..\LibGlass`.
 - **The pin:** `.pkgmeta` pins a commit or tag, **never `tag: latest`**. Bump it only in a release
   made anyway: players get library fixes earlier through whichever glass addon ships the newest
   copy (LibStub runs that one). CI reads the pin from `.pkgmeta` (`tests/fetch_lib.sh`),
@@ -972,10 +977,10 @@ table: written to all, read newest), its tests, and the **new-build steps** (its
 
 - **Timing changes are LibTaxiTime PRs**, never edits here.
 - **Embedded like LibGlass:** `.pkgmeta` pins it (`tag: r2`, routes for 70938; never `latest`) at `Libs/LibTaxiTime-1.0`,
-  the TOC loads its XML right after LibGlass's, the deploy hands the copy to its `Tools\deploy.ps1`
-  (`$env:LIBTAXITIME`, default `..\LibTaxiTime`), the tests load it through the harness's `EMBEDDED`
-  table, and CI fetches the pin (`tests/fetch_lib.sh LibTaxiTime-1.0`) and asserts the zip holds
-  exactly its XML, the files the XML loads, and LICENSE. `Tools\LibPin.ps1` reads either pin.
+  the TOC loads its XML right after LibGlass's, the deploy hands the copy at the pin to its
+  `Tools\deploy.ps1` (`-SiblingLibs`: `$env:LIBTAXITIME`, else `..\LibTaxiTime`), the tests load it
+  (`$env:LIBTAXITIME`, else `..\LibTaxiTime`) through the harness's `EMBEDDED` table, and CI fetches the pin
+  (`tests/fetch_lib.sh LibTaxiTime-1.0`) and asserts the zip holds exactly its XML, the files the XML loads, and LICENSE. `Tools\LibPin.ps1` reads either pin.
 - **Pin bumps are lazy** (a release made anyway), as for LibGlass.
 - **Tests:** `test_flight.lua` registers a fake at a higher MINOR through LibStub before the addon
   loads (the real copy defers to it); `test_taxitime.lua` runs the real one (the stub has
@@ -1020,10 +1025,11 @@ Write our own code.
   `EllesmereUIRaidFrames\` covers party and raid frames. `EllesmereUI_ForeverLayout.lua` shows
   default positions coexisting with Edit Mode.
 
-Keep a `MEASURED_ON_BUILD` constant in the source, matching the dump's build (`1.60.1.71037`),
-and warn at login when `GetBuildInfo()` differs, **dev copies only** (`API.IsDevBuild`: version
-`dev`, the unreplaced packager keyword, or unreadable), as AltStable does. Bump it only after
-re-measuring in game. Matching dumps don't prove runtime behaviour.
+**A new client build is a diff; only an Interface bump is a full re-check** (the root `CLAUDE.md`,
+"Forever API reference and new client builds"). The root session diffs each build and opens an issue
+here only for a name this addon uses, or a table `Tools\dot_spells.py` reads. So the addon records
+and announces no build: no constant, no login warning, nothing in SavedVariables, no "checked on
+build N" in the release notes (#213). Matching dumps don't prove runtime behaviour.
 
 ## Toolchain and commands
 
@@ -1036,22 +1042,25 @@ not a newer Lua that may be first on `PATH`.
 pwsh tests\run.ps1                                                   # luac -p on our TOC files + every tests\test_*.lua (WowTestKit at its pin)
 pwsh tests\run.ps1 -KitDev                                           # the same against the ..\WowTestKit working copy
 & 'C:\Program Files (x86)\Lua\5.1\lua.exe' tests\test_frames.lua    # one test, run from the repo root
-pwsh Tools\deploy.ps1                                                # the addon + LibGlass + LibTaxiTime into AddOns (-Probe adds the probes + ForeverProbe)
+pwsh Tools\deploy.ps1                                                # the addon + LibGlass + LibTaxiTime at their pins into AddOns (-Probe adds the probes + ForeverProbe)
+pwsh Tools\deploy.ps1 -SiblingLibs                                   # ...with ..\LibGlass and ..\LibTaxiTime as they are (local library work)
 bash tests/fetch_lib.sh LibGlass-1.0 <dir>                           # clone a library at its .pkgmeta pin (what CI does; also LibTaxiTime-1.0)
 ```
 
-The tests and the deploy need a LibGlass checkout (`..\LibGlass`, or `$env:LIBGLASS`) and a LibTaxiTime
-checkout (`..\LibTaxiTime`, or `$env:LIBTAXITIME`). Without one
-they fail loudly rather than skip. The probe's test and `-Probe` also need a ForeverProbe checkout
+The tests need a LibGlass checkout (`..\LibGlass`, or `$env:LIBGLASS`) and a LibTaxiTime
+checkout (`..\LibTaxiTime`, or `$env:LIBTAXITIME`): `Use-LibAt.ps1 -Repo . -Pin -Run 'pwsh -NoProfile
+-File tests/run.ps1'` runs them at the pins. Without one they fail loudly rather than skip. The deploy
+takes both at their pins (the network is needed the first time a pin is fetched), or the checkouts
+with `-SiblingLibs`. The probe's test and `-Probe` also need a ForeverProbe checkout
 (`..\ForeverProbe`, or `$env:FOREVERPROBE`).
 
 The retired GlassProbe's rim and sheen iterations are frozen in history (`Tools\GlassProbe\Media\`
 before #112; the generator that made them at `09b6f0d`). Textures are generated, never
 hand-edited: LibGlass's `Tools\make_textures.py`. On 70009 a **new texture file
-loads after `/reload`** (measured, `docs\FOREVER-PROBE.md`); only a brand-new addon folder needs
-a full client restart.
+loads after `/reload`** (measured, `docs\FOREVER-PROBE.md`), and so does a brand-new addon folder
+(the porting guide).
 
-- **Default AddOns path:** `C:\Program Files (x86)\World of Warcraft\_classic_beta_\Interface\AddOns`.
+- **Default AddOns path:** `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`.
   The deploy script takes `-AddOnsPath`.
 - **Deploy** rewrites `## Version: @project-version@` to `dev` in the deployed copy only. Never
   commit a literal version over that token; the packager needs it.
@@ -1178,8 +1187,9 @@ not port cleanly.
 ## Testing
 
 The test scaffolding is WowTestKit (`C:\Projects\WoW\WowTestKit`; its README is the reference)
-at the commit, client build and kit API `tests\kit.pin` names (build 71037, GUF's
-`MEASURED_ON_BUILD`; API 2 since #199, the kit's `docs/MIGRATING.md`).
+at the commit, client build and kit API `tests\kit.pin` names (build 71037, which moves at an
+Interface bump or when a test needs a newer build's data; API 2 since #199, the kit's
+`docs/MIGRATING.md`). A pin bump is compared with `pwsh tests\kit.ps1 -Compare <old commit>`.
 `tests\run.ps1` puts that commit in `%LOCALAPPDATA%\WowTestKit\<sha>` and hands off to the kit's
 runner; CI fetches it with `tests\fetch_kit.sh`. `tests\kit.lua`, `kit.ps1` and `fetch_kit.sh` are
 the kit's bootstrap copies: never edit them here. A kit need is an issue on the kit, worked around
@@ -1199,7 +1209,7 @@ by 0.02): never move `WoW.now` and then tick the same span.
 frames, ...) and, on top of the kit:
 - the aura container's and its buttons' mixin methods, allowed by `Kit.allowMethods` with the
   `Blizzard_AuraContainer` file of each (the kit makes `AuraContainer` a Frame, `AuraButton` a
-  Button);
+  Button), in place of the kit's own `CustomAuraContainerTemplate`, which has no aura groups;
 - `SetParent` in `WoW.PROTECTED`;
 - `WoW.runDue()` (the timers due by `WoW.now`: `WoW.advance(0)`) and `WoW.modelledUnits()` (for
   `WoW.fireAllRegistered(units)`);

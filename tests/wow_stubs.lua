@@ -231,6 +231,11 @@ Kit.allowMethods({
     ["Button:SetDurationText"] = AURAS .. "Blizzard_CustomAuraButton.lua (CustomAuraButtonSharedMixin)",
     ["Button:SetApplicationCount"] = AURAS .. "Blizzard_CustomAuraButton.lua (CustomAuraButtonSharedMixin)",
 })
+-- The kit's own CustomAuraContainerTemplate (its #113) sets SetUnit and
+-- UpdateAllAuras on the frame, which would win over the methods here, and has
+-- no aura groups. GUF's rows are groups, and the tests read this model (the
+-- groups, the call order), so ours replaces the kit's (its documented override).
+WoW.templates.CustomAuraContainerTemplate = function() end
 -- It records its groups; the client would create buttons and call
 -- initializeFrame on each.
 function Methods.AddAuraGroup(c, name, filter, spec)

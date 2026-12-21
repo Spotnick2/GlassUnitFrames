@@ -1,6 +1,7 @@
-# WowTestKit for these tests: the commit, the client build to test against,
-# and the kit API the tests are written for. 71037: GUF's MEASURED_ON_BUILD.
-# 85f5593: the kit's main with 71037's data (#203; API 2 since #199, its docs/MIGRATING.md).
-sha=85f5593879fd029fcabbc880bf38d788d3ed1bbb
+# WowTestKit for these tests: the commit, the client build whose data they
+# check against (71037; it moves at an Interface bump, or when a test needs a
+# newer build's data), and the kit API the tests are written for.
+# API 2 since #199 (the kit's docs/MIGRATING.md).
+sha=d6b3190a6015b30bb140ab5692778726598fa993
 build=71037
 api=2
