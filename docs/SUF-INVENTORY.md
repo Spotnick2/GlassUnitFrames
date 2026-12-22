@@ -80,7 +80,7 @@ target/focus highlights on party frames, sorting and group filters, and Clique r
 
 **Not feasible under secrecy** (listed so nobody tries): aura filtering and white/black lists,
 aura indicators, dispel-coloured health or borders, combat fader on health/power, cast pushback
-display, **drawing** totem timers ourselves, and the health gradient without a colour curve.
+display, and the health gradient without a colour curve.
 
 **Turned out feasible after all** (measured): hiding the power bar at 0 / 0-of-max through a
 client colour curve and `SetAlpha` (#27, #42); health red on aggro for a neutral NPC through a plain
@@ -250,7 +250,7 @@ Legend.
 |---|---|---|---|---|---|
 | combo points | SUF `modules/basecombopoints.lua` | **patched**: per-point alpha from `UnitPowerPercent` + a step colour curve (DUF `174-289`) | client path | M | no |
 | hide combo points at 0 | SUF `basecombopoints.lua:183-185` | **impossible** | impossible | – | no |
-| totem bar | SUF `modules/totems.lua` | **broken**: `GetTotemInfo` returns secrets | impossible in Lua | – | no |
+| totem bar | SUF `modules/totems.lua` | `GetTotemInfo` returns secrets; `GetTotemDuration` gives a duration object | `Totems.lua` (#224), in-game check pending | – | off by default |
 | runes, shards, holy power, chi, essence, stagger… | SUF various | **N/A** | – | – | no |
 | spec-gated modules | SUF `units.lua:283-285` | **N/A** (no specs) | – | – | no |
 
@@ -327,7 +327,7 @@ Legend.
 9. **Config/unlock mode.** SUF previews by setting unit attributes; DUF keeps Lua-side fake
    identities instead.
 10. **Class resources.** Combo points need the colour-curve alpha trick and can't hide at 0.
-    Totems are impossible.
+    Totems go through `GetTotemDuration` (#224, in-game check pending).
 
 ## 4. Suggested minimal core
 

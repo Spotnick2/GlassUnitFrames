@@ -484,6 +484,10 @@ local function build()
     controls.flightBar = checkbox(right, "Show a flight on your cast bar",
         function() return GlassUF.Flight.enabled end,
         GlassUF.Settings.SetFlightBar)
+    -- A shaman's totems and a hunter's hawks (#224).
+    controls.totems = checkbox(right, "Totems and hawks over your frame",
+        function() return GlassUF.Totems.enabled end,
+        GlassUF.Settings.SetTotems)
     -- The mirror timers (#151): breath, fatigue, feign death.
     controls.mirrorTimers = checkbox(right, "Glass breath and fatigue bars",
         function() return GlassUF.Mirror.enabled end,

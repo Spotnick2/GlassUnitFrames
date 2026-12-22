@@ -1833,6 +1833,8 @@ function Frames.Build(db)
     if Frames.byUnit.player then attempt("build swing", GlassUF.Swing.Build, Frames.byUnit.player, db) end
     -- The combat timer (#120): a pill over the player's portrait.
     if Frames.byUnit.player then attempt("build timer", GlassUF.Timer.Build, Frames.byUnit.player, db) end
+    -- The totem icons (#224): over the player's frame, off by default.
+    if Frames.byUnit.player then attempt("build totems", GlassUF.Totems.Build, Frames.byUnit.player, db) end
     -- The five-second rule (#94): on the player's mana bar and druid strip.
     if Frames.byUnit.player then attempt("build fsr", GlassUF.FiveSecond.Build, Frames.byUnit.player, db) end
     -- The mirror timers (#151): a detached pill of Castbar's.

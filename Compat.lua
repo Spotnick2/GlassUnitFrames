@@ -207,6 +207,45 @@ function API.Fail(key, err)
     if GlassUF.paintFailures[key] == nil then GlassUF.paintFailures[key] = tostring(err) end
 end
 
+-- A totem slot's LuaDurationObject and whether it's empty (IsZero: a plain or
+-- a secret bool), or nil when either can't be had (#224).
+local function isZero(d) return d:IsZero() end
+function API.TotemDuration(slot)
+    local fn = rawget(_G, "GetTotemDuration")
+    if not fn then
+        API.Fail("totem duration", "no GetTotemDuration on this client")
+        return nil
+    end
+    local ok, d = pcall(fn, slot)
+    if not ok then
+        API.Fail("totem duration", d)
+        return nil
+    end
+    if API.IsSecret(d) then
+        API.Fail("totem duration", "the duration object is secret")
+        return nil
+    end
+    if d == nil then return nil end
+    local okZero, empty = pcall(isZero, d)
+    if not okZero then
+        API.Fail("totem duration", empty)
+        return nil
+    end
+    return d, empty
+end
+
+-- A totem slot's icon: maybe secret (straight to SetTexture), nil when unknown.
+function API.TotemIcon(slot)
+    local fn = rawget(_G, "GetTotemInfo")
+    if not fn then return nil end
+    local ok, err, _, _, _, icon = pcall(fn, slot)
+    if not ok then
+        API.Fail("totem info", err)
+        return nil
+    end
+    return icon
+end
+
 -- Load a load-on-demand Blizzard addon. Returns true, or false and the reason
 -- the client gave (e.g. "DISABLED", "MISSING").
 function API.LoadBlizzardAddOn(name)

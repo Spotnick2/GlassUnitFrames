@@ -368,8 +368,39 @@ C_DurationUtil = { CreateDuration = function()
     function d:GetRemainingDuration() return math.max(0, (self._start or 0) + (self._dur or 0) - WoW.now) end
     function d:GetTotalDuration() return self._dur or 0 end
     function d:HasSecretValues() return false end
+    function d:IsZero() return (self._dur or 0) == 0 end
     return d
 end }
+
+-- GetTotemDuration(slot) -> LuaDurationObject (zero for an empty slot) and
+-- GetTotemInfo(slot) -> haveTotem, totemName, startTime, duration, icon,
+-- modRate, spellID; may return nothing (dump 71542). WoW.totems[slot] =
+-- { start, duration, icon, secret, noInfo } drives them ("error": they throw).
+function GetTotemDuration(slot)
+    local t = WoW.totems[slot]
+    if t == "error" then error("GetTotemDuration failed") end
+    local d = C_DurationUtil.CreateDuration()
+    if t then d:SetTimeFromStart(t.start or WoW.now, t.duration) end
+    if WoW.secretFields.totem then
+        function d:GetRemainingDuration() return WoW.Secret("totemRemaining") end
+        function d:IsZero() return WoW.Secret("totemZero") end
+        function d:HasSecretValues() return true end
+    end
+    return d
+end
+function GetTotemInfo(slot)
+    local t = WoW.totems[slot]
+    if t == "error" then error("GetTotemInfo failed") end
+    if WoW.secretFields.totem then
+        local s = WoW.Secret
+        return s("have"), s("name"), s("start"), s("duration"), s("icon"), s("rate"), s("spell")
+    end
+    if not t then return false, "", 0, 0, 0, 1, 0 end
+    if t.noInfo then return end
+    return true, "Totem", t.start or WoW.now, t.duration, t.icon, 1, 1
+end
+function Methods.SetCooldownFromDurationObject(w, d) w._duration = d end
+function Methods.SetAlphaFromBoolean(w, v, ifTrue, ifFalse) w._alphaFrom = { v, ifTrue, ifFalse } end
 
 -- C_Spell.GetSpellPowerCost(spellID) -> powerCosts (dump 70338; measured
 -- plain, entries { type, cost, minCost, costPerSec }). WoW.spellCosts drives it.
@@ -757,6 +788,7 @@ local function resetState()
     WoW.inRange = {}          -- unit -> IsSpellInRange's answer (nil, true, false, "secret", "error")
     WoW.rangeAsked = {}       -- IsSpellInRange calls: { spellID, unit }
     WoW.players = {}          -- guid -> { name, realm, level } for GetPlayerInfoByGUID
+    WoW.totems = {}           -- totem slot -> { start, duration, icon, noInfo } (GetTotemDuration)
     WoW.mirror = {}           -- mirror timers: name -> { index, value, max, scale, paused, label }
     WoW.ccSpells = {}         -- spellID -> true: C_Spell.IsSpellCrowdControl
     WoW.uiScale = 0.64        -- UIParent's effective scale
