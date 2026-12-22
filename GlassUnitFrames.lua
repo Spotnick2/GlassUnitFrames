@@ -246,6 +246,7 @@ local HELP = {
     "blizzard show|hide  - Blizzard's own frames for the units GlassUF draws (after /reload)",
     "secrets  - which unit values are secret right now, plus any paint failures",
     "threat on|off|always  - target threat; sound, expand, preview, reset, test",
+    "totems on|off  - a shaman's totems and a hunter's hawks over your frame (saved)",
     "totem  - where Blizzard's totem bar lives (diagnostic)",
     "frame <Name>  - where any Blizzard frame lives, e.g. /guf frame PetActionBar",
 }
@@ -564,6 +565,13 @@ function Settings_.SetFlightBar(on)
     return true
 end
 
+-- The totem icons (#224): db.totems = true when on (off by default).
+function Settings_.SetTotems(on)
+    if not GlassUF.Totems.SetEnabled(on) then return false end
+    GlassUnitFramesDB.totems = on and true or nil
+    return true
+end
+
 -- The mirror timers (#151): db.mirrorTimers = false when off. Ours turn on and
 -- off live; Blizzard's are hidden at load only while ours are on, so they
 -- come back (or go) after a /reload.
@@ -720,6 +728,12 @@ local function slash(msg)
             say("flight on your cast bar " .. arg)
         else
             usage("flight on|off (now " .. (GlassUF.Flight.enabled and "on" or "off") .. ")")
+        end
+    elseif cmd == "totems" then
+        if (arg == "on" or arg == "off") and Settings_.SetTotems(arg == "on") then
+            say("totems and hawks over your frame " .. arg)
+        else
+            usage("totems on|off (now " .. (GlassUF.Totems.enabled and "on" or "off") .. ")")
         end
     elseif cmd == "breath" then
         if (arg == "on" or arg == "off") and Settings_.SetMirrorTimers(arg == "on") then

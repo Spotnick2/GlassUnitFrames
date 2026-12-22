@@ -10,7 +10,10 @@ dofile("tests/harness.lua")
 -- Exercise everything so every method is recorded.
 standardUnits()
 WoW.units.player.casting = { name = "Shadow Bolt" }
+WoW.totems = { [2] = { duration = 18, icon = 132158 } }
 loadAddon()
+GlassUF.Settings.SetTotems(true)
+WoW.secretFields.totem = true; WoW.fire("PLAYER_TOTEM_UPDATE", 2); WoW.secretFields.totem = nil
 WoW.fireAllRegistered(WoW.modelledUnits())
 WoW.tick(); WoW.tick(0.1)
 WoW.fire("UNIT_SPELLCAST_INTERRUPTED", "player"); WoW.flushTimers()

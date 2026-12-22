@@ -118,6 +118,7 @@ function Preview.Start()
     GlassUF.Swing.SetPreview(true)
     GlassUF.Mirror.SetPreview(true)
     GlassUF.Timer.SetPreview(true)
+    GlassUF.Totems.SetPreview(true)
     GlassUF.FiveSecond.SetPreview(true)
     return true
 end
@@ -151,6 +152,7 @@ function Preview.Stop()
     GlassUF.Swing.SetPreview(false)
     GlassUF.Mirror.SetPreview(false)
     GlassUF.Timer.SetPreview(false)
+    GlassUF.Totems.SetPreview(false)
     GlassUF.FiveSecond.SetPreview(false)
     -- Real data over every sample; a cast in progress shows again.
     for unit in pairs(Frames.byUnit) do Engine.RepaintUnit(unit) end

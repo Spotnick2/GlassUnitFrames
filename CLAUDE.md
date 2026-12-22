@@ -51,7 +51,7 @@ Work goes through GitHub issues and PRs at `github.com/Spotnick2/GlassUnitFrames
 
 TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` (the embedded material) →
 `Libs\LibTaxiTime-1.0\LibTaxiTime-1.0.xml` (flight times) → `Compat.lua` →
-`Glass.lua` → `Engine.lua` → `Frames.lua` → `Castbar.lua` → `Swing.lua` → `Timer.lua` → `Mirror.lua` → `FiveSecond.lua` → `Zoom.lua` → `Threat.lua` → `ThreatView.lua` → `DotSpells.lua` → `Dots.lua` → `DotView.lua` → `Flight.lua` → `Link.lua` → `Preview.lua` → `Auras.lua` → `Blizzard.lua` →
+`Glass.lua` → `Engine.lua` → `Frames.lua` → `Castbar.lua` → `Swing.lua` → `Timer.lua` → `Totems.lua` → `Mirror.lua` → `FiveSecond.lua` → `Zoom.lua` → `Threat.lua` → `ThreatView.lua` → `DotSpells.lua` → `Dots.lua` → `DotView.lua` → `Flight.lua` → `Link.lua` → `Preview.lua` → `Auras.lua` → `Blizzard.lua` →
 `Movers.lua` → `GlassUnitFrames.lua` → `Options.lua`.
 
 - **`Compat.lua`**: `GlassUF.API`, the only route to client APIs that moved or may be absent:
@@ -438,6 +438,17 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` (the embedded material) →
       glow on|off`, `/guf timer sound on|off|test`, two checkboxes under the main page's Combat
       timer.
   - `Timer.enabled` is public: ForeverCombatAssistant hides its own timer while it's true.
+- **`Totems.lua`** (#224): the player's filled totem slots as up to four 22 px icons over the body's
+  right end (the pet frame is under it): a shaman's totems, and a hunter's hawks (Summon Hawk's
+  summons use SummonProperties slots 2 and 3, 18 s). **Off by default, built offline only: unseen in
+  game**, on either class.
+  - `API.TotemDuration(slot)` gives the slot's duration object and its `IsZero` (empty): the duration
+    goes to `SetCooldownFromDurationObject` and `SetFormattedText`, `GetTotemInfo`'s icon to
+    `SetTexture`, unread. A secret `IsZero` keeps the slot's place and goes to `SetAlphaFromBoolean`.
+    A slot that can't be read shows nothing (`API.Fail("totem duration")`, `/guf secrets`).
+  - Display only: no mouse, no dismiss. Its own event frame (`PLAYER_TOTEM_UPDATE`).
+  - `db.totems` (true when on), `Settings.SetTotems`, `/guf totems on|off`, a checkbox under the main
+    page's Combat timer. A preview shows two hawks while it's on.
 - **`Mirror.lua`** (#151): the client's mirror timers (breath, fatigue, feign death) as glass rows,
   plus a custom-timer hook.
   - **Seen in game** (70938, 2026-11-15): Glass UI's whole mirror timer procedure (GlassUI#184,
@@ -862,14 +873,14 @@ TOC load order: `Libs\LibGlass-1.0\LibGlass-1.0.xml` (the embedded material) →
     synchronously**: doing it inside the caller taints secret reads for the session
     (EllesmereUI's finding). It waits while Edit Mode is open, and a protected frame waits for
     combat to end through `GlassUF.WhenOutOfCombat`.
-  - **Totems:** not shown while Blizzard's frames are hidden. GlassUF can't draw them
-    (`GetTotemInfo` is secret), and hosting Blizzard's `TotemFrame` (#18/#54) was removed in #58:
-    it's a managed frame like PetFrame. `/guf totem` still reports where it lives.
+  - **Totems:** Blizzard's `TotemFrame` goes with `PlayerFrame`. Hosting it (#18/#54) was removed in
+    #58: it's a managed frame like PetFrame. `Totems.lua` draws our own icons (#224). `/guf totem`
+    still reports where Blizzard's lives.
   - `Blizzard.active` records whether anything was hidden this session. Hiding is one-way per
     session.
 - **`GlassUnitFrames.lua`**:
   - `GlassUnitFramesDB` (`font`, `pos`, `hideBlizzard`, `hideBlizzardCast` (true by default, #141; `false` when shown), `mark`, `aggroRed`, `level`, `healthText[unit]`,
-    `castLatency|castLatencyText|castPushback|castTargetName|castTotalTime|castComplete|castCraftCount|castCraftMerge|castGCD|castRange` (saved only when off), `castBars[unit]` (#74; `castBars.swing` is the swing pill, #87), `castColors[key]`, `castPrecision` (#78), `swingTimer` (#87, saved only when off), `combatTimer` (#120, saved only when off), `timerGlow` / `timerSound` (#186: false when off / true when on), `fiveSecondRule` / `fsrCombatOnly` (#94, saved only when off), `manaRegen` (#118, saved only when off), `flightBar` (#148, false when off), `absorbBar` (#171, false when off), `mirrorTimers` (#151, false when off), `ccIcon[unit]` (#159), `dots` (#175), `look` (#102, #129: "clean", "classic" or nil = Pearl), `glassBody` (#101, "smoked" or nil), `trackRamp` (#117, "edge" or nil), `groupLink` (#132, false when off), `frameScale[group]` (#217, only when not 1), `portrait[unit]` (#97, "2d" | "none"), `zoom` / `zoomRole` (#89), `threat` (#86, see `Threat.lua`), and the material knobs `fill|rim|track|fade|edge`, saved only once set);
+    `castLatency|castLatencyText|castPushback|castTargetName|castTotalTime|castComplete|castCraftCount|castCraftMerge|castGCD|castRange` (saved only when off), `castBars[unit]` (#74; `castBars.swing` is the swing pill, #87), `castColors[key]`, `castPrecision` (#78), `swingTimer` (#87, saved only when off), `combatTimer` (#120, saved only when off), `timerGlow` / `timerSound` (#186: false when off / true when on), `fiveSecondRule` / `fsrCombatOnly` (#94, saved only when off), `manaRegen` (#118, saved only when off), `totems` (#224, true when on), `flightBar` (#148, false when off), `absorbBar` (#171, false when off), `mirrorTimers` (#151, false when off), `ccIcon[unit]` (#159), `dots` (#175), `look` (#102, #129: "clean", "classic" or nil = Pearl), `glassBody` (#101, "smoked" or nil), `trackRamp` (#117, "edge" or nil), `groupLink` (#132, false when off), `frameScale[group]` (#217, only when not 1), `portrait[unit]` (#97, "2d" | "none"), `zoom` / `zoomRole` (#89), `threat` (#86, see `Threat.lua`), and the material knobs `fill|rim|track|fade|edge`, saved only once set);
   - the frames are built at `ADDON_LOADED`, before any lockdown;
   - **the addon's one combat queue**, `GlassUF.WhenOutOfCombat(key, fn, message)`: ordered, the
     build first, `message = false` for silent. Don't add a second one;
