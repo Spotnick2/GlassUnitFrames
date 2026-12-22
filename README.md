@@ -41,6 +41,9 @@ fonts. With **Glass UI** installed you can let it set the glass for every Glass 
 - combo points on the target for rogues and cat-form druids, and a thin mana strip under your
   frame for a druid in bear or cat form;
 - your hunter pet's happiness;
+- optionally, your **totems** (shaman) or the **hawks** you call with Summon Hawk (hunter): small
+  icons above the right end of your frame, each with its timer and the seconds left (off by
+  default);
 - optionally, a **crowd-control icon** for your target and focus: a stun, fear or root with its
   timer, picked by the game, over the portrait or beside it (off by default).
 
@@ -138,6 +141,7 @@ size. `/guf scale` and the Scale field on the player's and target's handles do t
 - `/guf timer on|off`, `/guf regen on|off` - the combat timer and the mana regen segment
 - `/guf timer glow on|off`, `/guf timer sound on|off|test` - the timer's glow and sound when a
   fight starts
+- `/guf totems on|off` - a shaman's totems and a hunter's hawks over your frame
 - `/guf breath on|off` - the glass breath and fatigue bars
 - `/guf cc target|focus off|portrait|beside` - the crowd-control icon
 - `/guf absorb on|off` - absorb shields on the health bars
@@ -166,17 +170,18 @@ size. `/guf scale` and the Scale field on the player's and target's handles do t
   waiting.
 - **Large frames beside Glass Raid Frames' grid:** when a frame is too wide for the room next to
   the grid, it stops at the screen's edge, over the grid.
-- **Shaman totems** don't show while Blizzard's frames are hidden. The game hides totem details
-  from addons, so Glass Unit Frames can't draw them.
+- **Totems and hawks are off by default,** and Blizzard's own icons for them go away with its player
+  frame: `/guf totems on` shows ours. They're for looking only; clicking one doesn't dismiss the
+  totem.
 - **Not yet checked in game:** the combo points, the druid mana strip, the fatigue and feign death
-  bars (the breath bar is), the crowd-control icon, the absorb shield segment and the combat
-  timer's new glow and sound are built and tested offline only (the game was checked to report
+  bars (the breath bar is), the crowd-control icon, the absorb shield segment, the totem and
+  hawk icons and the combat timer's glow and sound are built and tested offline only (the game was checked to report
   shields). Target threat was checked in outdoor party combat, not yet in dungeons or raids, and the
-  gong's wait for a tank is new: a tank is a group role set in the group finder or with Set Role,
+  gong's wait for a tank is untested: a tank is a group role set in the group finder or with Set Role,
   or your own Tank role on the Combat zoom page, and a group with neither has no tank. The
-  DoT kill estimate's marker and skull are new and not yet seen in game; its timings were measured
+  DoT kill estimate's marker and skull are not yet seen in game; its timings were measured
   with a priest's Shadow Word: Pain outdoors, and the other classes' DoTs, combo-point finishers,
-  dungeons and raids are untested. The new frame sizes were checked in game, but not yet beside
+  dungeons and raids are untested. The frame sizes were checked in game, but not yet beside
   Glass Raid Frames' grid or changed in combat. Reports welcome.
 
 ## Bugs and ideas

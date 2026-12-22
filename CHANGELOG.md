@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.5.0 - 2026-12-22
+
+- **Totems and hawks over your frame.** A shaman's totems, and the hawks a hunter calls with
+  Summon Hawk, can now show as small glass icons above the right end of your frame, each with its
+  timer and the seconds left. Blizzard draws them on the player frame that Glass Unit Frames
+  replaces, so until now they were missing. It's **off by default**: turn it on with
+  `/guf totems on`, or under Combat timer on the options page. `/guf preview` then shows two sample
+  hawks. The icons are for looking only: clicking one doesn't dismiss the totem.
+- **This one is new and not yet seen in game** with real totems or hawks. If you play a shaman, or
+  a hunter with Summon Hawk, please tell us how it looks; `/guf secrets` lists any error it hit.
+- **Will my DoTs kill it?** knows the current damage of Garrote and Rupture: every rank ticks about
+  18% harder than the estimate had it.
+
 ## v1.4.0 - 2026-11-28
 
 - **Resize your frames.** Two new sliders under Positions on the options page set the size of
