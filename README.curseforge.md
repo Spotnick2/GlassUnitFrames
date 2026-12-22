@@ -41,7 +41,7 @@ On a flight master's flight, your cast bar shows where you're going and the time
 ## Put everything where you want it
 
 `/guf unlock` puts a handle on every frame and detached bar: drag it, nudge it, snap it to a grid,
-and your target's frame mirrors yours. Two sliders size your frames and your target's from 50% to
+and while your frame and your target's are symmetric, moving one mirrors the other. Two sliders size your frames and your target's from 50% to
 200%. `/guf preview` fills everything with sample data, so you can set it all up without a target or
 a fight.
 
